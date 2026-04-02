@@ -1,66 +1,295 @@
-<html>
+<!DOCTYPE html>
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Игра</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Fishing Life: Fish Fixed</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000814; font-family: 'Segoe UI', sans-serif; }
+        canvas { display: block; }
+        
+        #auth-screen { position: fixed; inset: 0; background: radial-gradient(#001d3d, #000814); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; }
+        #auth-screen input { padding: 12px; font-size: 18px; border-radius: 8px; border: 2px solid #ffd700; margin: 15px; width: 260px; text-align: center; background: #001d3d; color: white; }
+        #auth-screen button { padding: 12px 40px; background: #ffd700; border: none; cursor: pointer; font-weight: bold; border-radius: 8px; font-size: 18px; }
+
+        #top-bar { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); display: none; gap: 15px; z-index: 50; }
+        .nav-btn { background: #222; color: white; border: 2px solid #444; padding: 10px 25px; cursor: pointer; border-radius: 12px; font-weight: bold; }
+        .nav-btn.active { border-color: #ffd700; background: #443300; }
+
+        #ui { position: absolute; top: 20px; left: 20px; color: white; pointer-events: none; z-index: 50; display: none; flex-direction: column; gap: 8px; }
+        .stat-box { background: rgba(0,0,0,0.7); padding: 12px; border-radius: 10px; border-left: 4px solid #ffd700; min-width: 140px; backdrop-filter: blur(5px); }
+
+        #shop { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.85); padding: 20px; border-radius: 15px; color: white; border: 1px solid #ffd700; width: 240px; z-index: 50; display: none; flex-direction: column; }
+        .shop-item { margin-bottom: 12px; }
+        .buy-btn { background: #ffd700; border: none; padding: 10px; cursor: pointer; border-radius: 6px; width: 100%; font-weight: bold; margin-top: 4px; }
+        .buy-btn:disabled { background: #444; color: #888; }
+
+        #collection { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: none; gap: 12px; background: rgba(0,0,0,0.6); padding: 12px 25px; border-radius: 50px; z-index: 50; border: 1px solid rgba(255,255,255,0.1); }
+        .fish-slot { width: 45px; height: 45px; border-radius: 50%; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; opacity: 0.2; filter: grayscale(1); font-size: 22px; }
+        .fish-slot.unlocked { opacity: 1; filter: grayscale(0); border: 2px solid #ffd700; }
+    </style>
 </head>
 <body>
-    <header>
-    <h2>Про игру CookieCkicks</h2>
-    <div class="pustota"></div>
-    <nav>
-        <a href="#hulk" class="nav-link">Инфа о кликах</a>
-        <a href="#esho" class="nav-link">О магазине</a>
-        <a href="#ironman" class="nav-link">О скинах</a>
-        <a href="#info" class="nav-link">Информация</a>
-    </nav>
 
- 
-</header>
+<div id="auth-screen">
+    <h1>РЫБАЛКА И ЖИЗНЬ</h1>
+    <input type="text" id="nickname-input" placeholder="Никнейм..." maxlength="12">
+    <button onclick="startGame()">ИГРАТЬ</button>
+</div>
 
+<div id="top-bar">
+    <button id="btn-map0" class="nav-btn active" onclick="switchMap(0)">Тихий залив</button>
+    <button id="btn-map1" class="nav-btn" onclick="switchMap(1)" disabled>Бездна (2000💰)</button>
+</div>
 
+<div id="ui">
+    <div class="stat-box">💰 Монеты: <span id="money">0</span></div>
+    <div class="stat-box">📏 Глубина: <span id="depthVal">0</span>м</div>
+    <div class="stat-box">🚤 Мотор Lvl: <span id="boatLvl">1</span></div>
+</div>
 
-    <main>
-        <article class="banner">
-            <h1 class="animated-title">Cookie Clicks</h1>
-            <p class="animated-text">
-                Заходи и мы сделаем тебя веселым, не унылым!
-            </p>
-        </article>
-        
-        <article class="post" id="hulk">
-            <p>
-               Когда ты нажимаешь на печеньку - получаешь бал, за эти них ты можеш приобретать предметы в магазине, также обменивать на монеты!
-               </p>
-            <img src="Снимокэкрана2026-03-22010805.png">
-        </article>
+<div id="shop">
+    <div style="text-align:center; font-weight:bold; color:#ffd700; margin-bottom:15px;">МАСТЕРСКАЯ</div>
+    <div class="shop-item">
+        <small>Леска (Глубина)</small>
+        <button id="btn-line" class="buy-btn" onclick="buyUpgrade('line')">100 💰</button>
+    </div>
+    <div class="shop-item">
+        <small>Крючок (Вместимость)</small>
+        <button id="btn-hook" class="buy-btn" onclick="buyUpgrade('hook')">250 💰</button>
+    </div>
+    <div class="shop-item">
+        <small>Мотор (Скорость)</small>
+        <button id="btn-boat" class="buy-btn" onclick="buyUpgrade('boat')">150 💰</button>
+    </div>
+    <div id="map-buy-zone" style="margin-top:10px; border-top: 1px solid #444; padding-top: 10px;">
+        <button id="btn-unlock-map" class="buy-btn" onclick="unlockMap()">Бездна (2000 💰)</button>
+    </div>
+</div>
 
-        <div class="razryv"></div>
-        <article class="pos" id="esho">
-            <p>
-                В магазине ты можешь приобретать улучшения за клики: Автоклик, 2х клики, +20% ко всему и т.д.
-            </p>
-            <img src="Снимокэкрана2026-03-22005647.png">
-        </article>
+<div id="collection">
+    <div id="slot-0" class="fish-slot">🐟</div>
+    <div id="slot-1" class="fish-slot">🐠</div>
+    <div id="slot-2" class="fish-slot">🐡</div>
+    <div id="slot-3" class="fish-slot">🦑</div>
+    <div id="slot-4" class="fish-slot">🐉</div>
+</div>
 
-        <div class="razryv"></div>
-        <article class="post" id="ironman">
-            <img src="Снимокэкрана2026-03-22005819.png">
-            <p>
-              Скины это внешний вид, если тебе надоела скучная печенька, то ты можешь поменять на: кекс, пиццу и т.д. Также получать скины можно ТОЛЬКО за монеты!
-            </p>
-        </article>
-        <article id="final">
-            <div>
-                Записаться можно через мессенджер
-                Ватсап, Телеграм. По номеру +7 911 266 91 94
-            </div>
-        </article>
-    </main>
-    <footer id="info">
-       Ссылка на игру: https://gutmandzim-glitch.github.io/Coockie-Click/
-    </footer>
+<canvas id="gameCanvas"></canvas>
 
+<script>
+// --- СЕКЦИЯ ЗВУКОВ ---
+const sounds = {
+    catch: new Audio('1000034656.mp3'), // Зацепил рыбу
+    sell: new Audio('1000034655.mp3'), // Продал (поднял наверх)
+    buy: new Audio('1000034658.mp3'), // Купил апгрейд
+    map: new Audio('1000034657.mp3'), // Новая карта
+    engine: new Audio('1000034671.mp3') // Мотор лодки
+};
+sounds.engine.loop = true;
+sounds.engine.volume = 0; // По умолчанию тихо
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const WATER_LINE = 600;
+
+let state = {
+    money: 0, lineLvl: 1, hookLvl: 1, boatLvl: 1,
+    currentMap: 0, unlockedMaps: [true, false],
+    cameraY: 0, boatX: 0, hookY: 0,
+    collection: [false, false, false, false, false]
+};
+
+const fishCatalog = [
+    { id: 0, price: 35, size: 18, color: '#90be6d', map: 0, minDepth: 50, maxDepth: 600 },
+    { id: 1, price: 120, size: 24, color: '#f9c74f', map: 0, minDepth: 400, maxDepth: 1200 },
+    { id: 2, price: 400, size: 35, color: '#577590', map: 1, minDepth: 100, maxDepth: 1000 },
+    { id: 3, price: 1000, size: 30, color: '#ff4d6d', map: 1, minDepth: 800, maxDepth: 2000 },
+    { id: 4, price: 3500, size: 55, color: '#7209b7', map: 1, minDepth: 1800, maxDepth: 4000 }
+];
+
+const maps = [
+    { bg: '#1e90ff', pool: [0, 1] },
+    { bg: '#001d3d', pool: [2, 3, 4] }
+];
+
+let fishes = [];
+let attached = [];
+let keys = {};
+
+window.addEventListener('keydown', e => keys[e.code] = true);
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+window.addEventListener('wheel', e => {
+    let limit = WATER_LINE + 300 + (state.lineLvl * 150);
+    state.hookY = Math.max(WATER_LINE + 40, Math.min(state.hookY + e.deltaY * 0.6, limit));
+});
+
+function startGame() {
+    const nick = document.getElementById('nickname-input').value.trim();
+    if (!nick) return;
     
+    const saved = localStorage.getItem('fish_fix_v5_' + nick);
+    if (saved) state = JSON.parse(saved);
+    
+    document.getElementById('auth-screen').style.display = 'none';
+    document.querySelectorAll('#top-bar, #ui, #shop, #collection').forEach(el => el.style.display = 'flex');
+    state.boatX = window.innerWidth / 2;
+    state.hookY = WATER_LINE + 100;
+    
+    // Запуск звука мотора (браузер разрешит только после клика)
+    sounds.engine.play().catch(() => {});
+    
+    initFishes();
+    updateUI();
+    requestAnimationFrame(gameLoop);
+}
+
+function initFishes() {
+    fishes = [];
+    const pool = maps[state.currentMap].pool;
+    pool.forEach(id => {
+        let count = (id === 0 || id === 2) ? 10 : 7; 
+        for(let i=0; i<count; i++) fishes.push(spawnSingle(id));
+    });
+}
+
+function spawnSingle(id) {
+    const type = fishCatalog[id];
+    return { 
+        ...type, 
+        x: Math.random() * window.innerWidth, 
+        y: WATER_LINE + type.minDepth + Math.random() * (type.maxDepth - type.minDepth), 
+        speed: (1.2 + Math.random()) * (Math.random() > 0.5 ? 1 : -1) 
+    };
+}
+
+function updateUI() {
+    document.getElementById('money').innerText = Math.floor(state.money);
+    document.getElementById('boatLvl').innerText = state.boatLvl;
+    document.getElementById('btn-line').innerText = (state.lineLvl * 100) + " 💰";
+    document.getElementById('btn-hook').innerText = (state.hookLvl * 250) + " 💰";
+    document.getElementById('btn-boat').innerText = (state.boatLvl * 150) + " 💰";
+    
+    const mapBtn = document.getElementById('btn-map1');
+    if (state.unlockedMaps[1]) {
+        mapBtn.disabled = false;
+        document.getElementById('map-buy-zone').style.display = 'none';
+    } else {
+        document.getElementById('btn-unlock-map').disabled = state.money < 2000;
+    }
+    state.collection.forEach((u, i) => { if(u) document.getElementById(`slot-${i}`).classList.add('unlocked'); });
+}
+
+function buyUpgrade(type) {
+    let costs = { line: 100, hook: 250, boat: 150 };
+    let cost = state[type + 'Lvl'] * costs[type];
+    if (state.money >= cost) {
+        state.money -= cost;
+        state[type + 'Lvl']++;
+        sounds.buy.currentTime = 0; sounds.buy.play();
+        save(); updateUI();
+    }
+}
+
+function unlockMap() {
+    if (state.money >= 2000) {
+        state.money -= 2000;
+        state.unlockedMaps[1] = true;
+        sounds.map.play();
+        save(); updateUI(); switchMap(1);
+    }
+}
+
+function switchMap(id) {
+    if (state.unlockedMaps[id]) {
+        state.currentMap = id;
+        document.getElementById('btn-map0').classList.toggle('active', id === 0);
+        document.getElementById('btn-map1').classList.toggle('active', id === 1);
+        initFishes();
+    }
+}
+
+function save() {
+    const nick = document.getElementById('nickname-input').value;
+    localStorage.setItem('fish_fix_v5_' + nick, JSON.stringify(state));
+}
+
+function gameLoop() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let bSpeed = 4 + state.boatLvl;
+    let isMoving = false;
+    if (keys['KeyA'] || keys['ArrowLeft']) { state.boatX -= bSpeed; isMoving = true; }
+    if (keys['KeyD'] || keys['ArrowRight']) { state.boatX += bSpeed; isMoving = true; }
+
+    // Управление громкостью мотора
+    sounds.engine.volume = isMoving ? 0.3 : 0.05;
+
+    let targetY = state.hookY - canvas.height / 2;
+    state.cameraY += (targetY - state.cameraY) * 0.1;
+    state.cameraY = Math.max(0, state.cameraY);
+
+    fishes.forEach((f, idx) => {
+        if (attached.includes(f)) {
+            f.x = state.boatX; f.y = state.hookY + 20 + (attached.indexOf(f) * 35);
+            if (state.hookY <= WATER_LINE + 60) {
+                state.money += f.price; state.collection[f.id] = true;
+                sounds.sell.currentTime = 0; sounds.sell.play();
+                attached = attached.filter(item => item !== f);
+                fishes[idx] = spawnSingle(f.id);
+                save(); updateUI();
+            }
+        } else {
+            f.x += f.speed;
+            if (f.x > canvas.width + 150) f.x = -150;
+            if (f.x < -150) f.x = canvas.width + 150;
+            if (attached.length < state.hookLvl && Math.hypot(f.x - state.boatX, f.y - state.hookY) < 40) {
+                attached.push(f);
+                sounds.catch.currentTime = 0; sounds.catch.play();
+            }
+        }
+    });
+
+    draw();
+    document.getElementById('depthVal').innerText = Math.max(0, Math.floor(state.hookY - WATER_LINE));
+    requestAnimationFrame(gameLoop);
+}
+
+function draw() {
+    ctx.save();
+    ctx.translate(0, -state.cameraY);
+
+    ctx.fillStyle = (state.currentMap === 0) ? '#87ceeb' : '#00050a';
+    ctx.fillRect(0, state.cameraY, canvas.width, Math.max(0, WATER_LINE - state.cameraY));
+
+    let waterGrad = ctx.createLinearGradient(0, WATER_LINE, 0, WATER_LINE + 5000);
+    if (state.currentMap === 0) {
+        waterGrad.addColorStop(0, '#1e90ff'); waterGrad.addColorStop(1, '#001d3d');
+    } else {
+        waterGrad.addColorStop(0, '#001d3d'); waterGrad.addColorStop(1, '#000000');
+    }
+    ctx.fillStyle = waterGrad;
+    ctx.fillRect(0, WATER_LINE, canvas.width, 5000);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.8)";
+    ctx.beginPath(); ctx.moveTo(state.boatX, WATER_LINE); ctx.lineTo(state.boatX, state.hookY); ctx.stroke();
+    ctx.fillStyle = "#5d4037"; ctx.fillRect(state.boatX - 55, WATER_LINE - 25, 110, 25);
+    ctx.strokeStyle = "silver"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(state.boatX, state.hookY, 12, 0, Math.PI); ctx.stroke();
+
+    fishes.forEach(f => {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        if (f.speed < 0) ctx.scale(-1, 1);
+        ctx.fillStyle = f.color;
+        if(state.currentMap === 1) { ctx.shadowBlur = 20; ctx.shadowColor = f.color; }
+        ctx.beginPath(); ctx.ellipse(0, 0, f.size, f.size/1.7, 0, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-f.size, 0); ctx.lineTo(-f.size-12, -12); ctx.lineTo(-f.size-12, 12); ctx.fill();
+        ctx.restore();
+    });
+    ctx.restore();
+}
+</script>
 </body>
 </html>
